@@ -12,14 +12,9 @@ export function useTheme() {
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    // Check localStorage first, then system preference
     const stored = localStorage.getItem('theme');
-    if (stored) return stored;
-    
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-    return 'light';
+    if (stored === 'light' || stored === 'dark') return stored;
+    return 'dark';
   });
 
   useEffect(() => {

@@ -1,147 +1,133 @@
 import React from 'react';
-import { GitPullRequest, Zap, ShieldAlert, AlertTriangle, Info, FolderGit2 } from 'lucide-react';
+import { GitPullRequest, Zap, ShieldAlert, FolderGit2 } from 'lucide-react';
 
 export default function StatsSummary({ stats, totalRepos = 0 }) {
   if (!stats) return null;
 
-  const totalIssues = (stats.issueTypes?.high || 0) + (stats.issueTypes?.medium || 0) + (stats.issueTypes?.low || 0);
+  const high = stats.issueTypes?.high || 0;
+  const medium = stats.issueTypes?.medium || 0;
+  const low = stats.issueTypes?.low || 0;
+  const totalIssues = high + medium + low;
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-      {/* Repositories Card */}
-      <div 
-        className="p-4 rounded-github border transition-all"
-        style={{ 
-          backgroundColor: 'var(--color-canvas-default)',
-          borderColor: 'var(--color-border-default)'
-        }}
-      >
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-2">
+      {/* Repositories */}
+      <div className="nb-card p-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium" style={{ color: 'var(--color-fg-muted)' }}>
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider"
+            style={{ color: 'var(--text-muted)' }}
+          >
             Repositories
           </span>
-          <div 
-            className="p-1.5 rounded-md"
-            style={{ backgroundColor: 'var(--color-accent-subtle)' }}
+          <span
+            className="w-7 h-7 rounded-[3px] border border-[#141414] flex items-center justify-center text-[#141414]"
+            style={{ backgroundColor: '#6eb4ff' }}
           >
-            <FolderGit2 size={16} style={{ color: 'var(--color-accent-fg)' }} />
-          </div>
+            <FolderGit2 size={14} />
+          </span>
         </div>
-        <p className="text-2xl font-bold mt-2" style={{ color: 'var(--color-fg-default)' }}>
-          {totalRepos}
-        </p>
-        <p className="text-xs mt-1" style={{ color: 'var(--color-fg-subtle)' }}>
-          Active CI integrations
+        <p className="font-display font-black text-2xl mt-2">{totalRepos}</p>
+        <p className="text-[11px] font-mono mt-1" style={{ color: 'var(--text-secondary)' }}>
+          Active CI pipelines
         </p>
       </div>
 
       {/* Total PRs Reviewed */}
-      <div 
-        className="p-4 rounded-github border transition-all"
-        style={{ 
-          backgroundColor: 'var(--color-canvas-default)',
-          borderColor: 'var(--color-border-default)'
-        }}
-      >
+      <div className="nb-card p-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium" style={{ color: 'var(--color-fg-muted)' }}>
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider"
+            style={{ color: 'var(--text-muted)' }}
+          >
             PRs Reviewed
           </span>
-          <div 
-            className="p-1.5 rounded-md"
-            style={{ backgroundColor: 'var(--color-success-subtle)' }}
+          <span
+            className="w-7 h-7 rounded-[3px] border border-[#141414] flex items-center justify-center text-[#141414]"
+            style={{ backgroundColor: 'var(--accent-mint)' }}
           >
-            <GitPullRequest size={16} style={{ color: 'var(--color-success-fg)' }} />
-          </div>
+            <GitPullRequest size={14} />
+          </span>
         </div>
-        <p className="text-2xl font-bold mt-2" style={{ color: 'var(--color-fg-default)' }}>
-          {stats.totalReviews || 0}
-        </p>
-        <p className="text-xs mt-1" style={{ color: 'var(--color-fg-subtle)' }}>
-          Automated Gemini reviews
+        <p className="font-display font-black text-2xl mt-2">{stats.totalReviews || 0}</p>
+        <p className="text-[11px] font-mono mt-1" style={{ color: 'var(--text-secondary)' }}>
+          Automated Gemini audits
         </p>
       </div>
 
       {/* Avg Speed */}
-      <div 
-        className="p-4 rounded-github border transition-all"
-        style={{ 
-          backgroundColor: 'var(--color-canvas-default)',
-          borderColor: 'var(--color-border-default)'
-        }}
-      >
+      <div className="nb-card p-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium" style={{ color: 'var(--color-fg-muted)' }}>
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider"
+            style={{ color: 'var(--text-muted)' }}
+          >
             Avg Turnaround
           </span>
-          <div 
-            className="p-1.5 rounded-md"
-            style={{ backgroundColor: 'var(--color-accent-subtle)' }}
+          <span
+            className="w-7 h-7 rounded-[3px] border border-[#141414] flex items-center justify-center text-[#141414]"
+            style={{ backgroundColor: 'var(--accent-gold)' }}
           >
-            <Zap size={16} style={{ color: 'var(--color-accent-fg)' }} />
-          </div>
+            <Zap size={14} />
+          </span>
         </div>
-        <p className="text-2xl font-bold mt-2" style={{ color: 'var(--color-fg-default)' }}>
+        <p className="font-display font-black text-2xl mt-2">
           {stats.averageTurnaroundTimeSec || 0}s
         </p>
-        <p className="text-xs mt-1" style={{ color: 'var(--color-fg-subtle)' }}>
-          Fast analysis & response
+        <p className="text-[11px] font-mono mt-1" style={{ color: 'var(--text-secondary)' }}>
+          Mean review latency
         </p>
       </div>
 
       {/* Issues Breakdown */}
-      <div 
-        className="p-4 rounded-github border transition-all"
-        style={{ 
-          backgroundColor: 'var(--color-canvas-default)',
-          borderColor: 'var(--color-border-default)'
-        }}
-      >
+      <div className="nb-card p-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium" style={{ color: 'var(--color-fg-muted)' }}>
-            Issues Caught ({totalIssues})
-          </span>
-          <div 
-            className="p-1.5 rounded-md"
-            style={{ backgroundColor: 'var(--color-danger-subtle)' }}
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider"
+            style={{ color: 'var(--text-muted)' }}
           >
-            <ShieldAlert size={16} style={{ color: 'var(--color-danger-fg)' }} />
-          </div>
+            Issues ({totalIssues})
+          </span>
+          <span
+            className="w-7 h-7 rounded-[3px] border border-[#141414] flex items-center justify-center text-[#141414]"
+            style={{ backgroundColor: '#ff6b6b' }}
+          >
+            <ShieldAlert size={14} />
+          </span>
         </div>
-        <div className="flex items-center gap-2 mt-3">
-          <span 
-            className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border"
-            style={{ 
-              backgroundColor: 'var(--color-danger-subtle)',
-              borderColor: 'var(--color-danger-fg)',
-              color: 'var(--color-danger-fg)'
+        <div className="flex items-center gap-1.5 mt-3 flex-wrap font-mono text-[11px] font-bold">
+          <span
+            className="px-2 py-0.5 rounded-[2px] border"
+            style={{
+              backgroundColor: 'var(--danger-bg)',
+              borderColor: 'var(--danger-border)',
+              color: 'var(--danger-fg)',
             }}
           >
-            {stats.issueTypes?.high || 0} H
+            {high} H
           </span>
-          <span 
-            className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border"
-            style={{ 
-              backgroundColor: 'var(--color-attention-subtle)',
-              borderColor: 'var(--color-attention-fg)',
-              color: 'var(--color-attention-fg)'
+          <span
+            className="px-2 py-0.5 rounded-[2px] border"
+            style={{
+              backgroundColor: 'var(--warning-bg)',
+              borderColor: 'var(--warning-border)',
+              color: 'var(--warning-fg)',
             }}
           >
-            {stats.issueTypes?.medium || 0} M
+            {medium} M
           </span>
-          <span 
-            className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border"
-            style={{ 
-              backgroundColor: 'var(--color-canvas-subtle)',
-              borderColor: 'var(--color-border-default)',
-              color: 'var(--color-fg-muted)'
+          <span
+            className="px-2 py-0.5 rounded-[2px] border"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-secondary)',
             }}
           >
-            {stats.issueTypes?.low || 0} L
+            {low} L
           </span>
         </div>
       </div>
     </div>
   );
 }
-

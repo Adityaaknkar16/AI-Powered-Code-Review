@@ -1,133 +1,288 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
-/* GitHub-style theme variables */
+/* ==========================================================================
+   PR Pilot — Neo-Brutalist Dark & Paper Theme System
+   ========================================================================== */
 :root {
-  /* Light mode (GitHub default) */
-  --color-canvas-default: rgb(255, 255, 255);
-  --color-canvas-subtle: rgb(246, 248, 250);
-  --color-canvas-inset: rgb(255, 255, 255);
-  --color-border-default: rgb(208, 215, 222);
-  --color-border-muted: rgb(216, 222, 228);
-  --color-fg-default: rgb(31, 35, 40);
-  --color-fg-muted: rgb(87, 96, 106);
-  --color-fg-subtle: rgb(110, 118, 129);
-  --color-accent-fg: rgb(9, 105, 218);
-  --color-accent-emphasis: rgb(31, 111, 235);
-  --color-accent-muted: rgba(84, 174, 255, 0.4);
-  --color-accent-subtle: rgb(221, 244, 255);
-  --color-success-fg: rgb(26, 127, 55);
-  --color-attention-fg: rgb(154, 103, 0);
-  --color-danger-fg: rgb(207, 34, 46);
-  --color-danger-emphasis: rgb(218, 54, 51);
-  --color-danger-subtle: rgb(255, 235, 233);
+  /* Light mode: Warm Technical Paper */
+  --bg-canvas: #f4f1e8;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ece8dc;
+  --bg-inset: #e7e3d6;
+
+  --border-default: #d2cdc0;
+  --border-strong: #141414;
+  --border-contrast: #141414;
+
+  --text-primary: #141414;
+  --text-secondary: #4c4a43;
+  --text-muted: #767268;
+
+  --accent-gold: #e4c052;
+  --accent-gold-hover: #edd06c;
+  --accent-gold-ink: #141414;
+
+  --accent-mint: #7de395;
+  --accent-mint-ink: #141414;
+
+  --accent-cream: #141414;
+  --accent-cream-ink: #f4f1e8;
+
+  --danger-fg: #c92a2a;
+  --danger-bg: rgba(201, 42, 42, 0.1);
+  --danger-border: rgba(201, 42, 42, 0.55);
+
+  --warning-fg: #b46900;
+  --warning-bg: rgba(228, 192, 82, 0.22);
+  --warning-border: rgba(180, 105, 0, 0.55);
+
+  --success-fg: #1b7a3d;
+  --success-bg: rgba(125, 227, 149, 0.25);
+  --success-border: rgba(27, 122, 61, 0.5);
+
+  --info-fg: #1c64d6;
+  --info-bg: rgba(110, 180, 255, 0.16);
+
+  --shadow-offset: #141414;
+  --shadow-card: #141414;
+
+  /* Compatibility aliases */
+  --color-canvas-default: var(--bg-surface);
+  --color-canvas-subtle: var(--bg-canvas);
+  --color-canvas-inset: var(--bg-inset);
+  --color-border-default: var(--border-default);
+  --color-border-muted: var(--border-default);
+  --color-fg-default: var(--text-primary);
+  --color-fg-muted: var(--text-secondary);
+  --color-fg-subtle: var(--text-muted);
+  --color-accent-fg: var(--info-fg);
+  --color-accent-emphasis: var(--accent-gold);
+  --color-accent-subtle: var(--warning-bg);
+  --color-success-fg: var(--success-fg);
+  --color-success-subtle: var(--success-bg);
+  --color-attention-fg: var(--warning-fg);
+  --color-attention-subtle: var(--warning-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-subtle: var(--danger-bg);
 }
 
 .dark {
-  /* Dark mode (GitHub Dimmed) */
-  --color-canvas-default: rgb(34, 39, 46);
-  --color-canvas-subtle: rgb(28, 33, 40);
-  --color-canvas-inset: rgb(28, 33, 40);
-  --color-border-default: rgb(68, 76, 86);
-  --color-border-muted: rgb(56, 63, 73);
-  --color-fg-default: rgb(205, 217, 229);
-  --color-fg-muted: rgb(139, 148, 158);
-  --color-fg-subtle: rgb(110, 118, 129);
-  --color-accent-fg: rgb(88, 166, 255);
-  --color-accent-emphasis: rgb(52, 125, 216);
-  --color-accent-muted: rgba(65, 132, 228, 0.4);
-  --color-accent-subtle: rgba(56, 139, 253, 0.15);
-  --color-success-fg: rgb(87, 171, 90);
-  --color-attention-fg: rgb(212, 167, 44);
-  --color-danger-fg: rgb(248, 81, 73);
-  --color-danger-emphasis: rgb(229, 83, 75);
-  --color-danger-subtle: rgba(248, 81, 73, 0.15);
+  /* Dark mode: Obsidian Studio (Matches Reference) */
+  --bg-canvas: #141414;
+  --bg-surface: #191919;
+  --bg-elevated: #222222;
+  --bg-inset: #101010;
+
+  --border-default: #2d2d2d;
+  --border-strong: #3d3d3d;
+  --border-contrast: #121212;
+
+  --text-primary: #f2f0e8;
+  --text-secondary: #a2a097;
+  --text-muted: #706e67;
+
+  --accent-gold: #e4c052;
+  --accent-gold-hover: #efd06b;
+  --accent-gold-ink: #141414;
+
+  --accent-mint: #7de395;
+  --accent-mint-ink: #121212;
+
+  --accent-cream: #ebe9e0;
+  --accent-cream-ink: #141414;
+
+  --danger-fg: #ff7676;
+  --danger-bg: rgba(255, 118, 118, 0.11);
+  --danger-border: rgba(255, 118, 118, 0.45);
+
+  --warning-fg: #f1c453;
+  --warning-bg: rgba(241, 196, 83, 0.12);
+  --warning-border: rgba(241, 196, 83, 0.45);
+
+  --success-fg: #7de395;
+  --success-bg: rgba(125, 227, 149, 0.12);
+  --success-border: rgba(125, 227, 149, 0.42);
+
+  --info-fg: #74b9ff;
+  --info-bg: rgba(116, 185, 255, 0.12);
+
+  --shadow-offset: #383630;
+  --shadow-card: #080808;
 }
 
-body {
-  margin: 0;
-  background-color: var(--color-canvas-default);
-  color: var(--color-fg-default);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  line-height: 1.5;
-  font-size: 14px;
+@layer base {
+  html {
+    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.5;
+    font-size: 14px;
+  }
 }
 
-/* GitHub-style links */
-a {
-  color: var(--color-accent-fg);
-  text-decoration: none;
+.font-display {
+  font-family: 'Archivo', 'Space Grotesk', sans-serif;
 }
 
-a:hover {
-  text-decoration: underline;
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* GitHub-style scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-canvas-default);
+  background: var(--bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border-default);
-  border-radius: 5px;
+  background: var(--border-strong);
+  border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-fg-muted);
+  background: var(--text-muted);
 }
 
-/* GitHub button styles */
-.btn-primary {
-  color: #ffffff;
-  background-color: rgb(31, 111, 235);
-  border: 1px solid rgba(31, 35, 40, 0.15);
-  box-shadow: 0 1px 0 rgba(31, 35, 40, 0.04);
+/* Subtle diagonal stripe pattern used on the signature mustard-gold hero dropzone */
+.bg-gold-striped {
+  background-color: var(--accent-gold);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 12px,
+    rgba(20, 20, 20, 0.045) 12px,
+    rgba(20, 20, 20, 0.045) 13px
+  );
 }
 
-.btn-primary:hover {
-  background-color: rgb(9, 105, 218);
+/* Neo-brutalist offset shadows */
+.nb-shadow {
+  box-shadow: 4px 4px 0px var(--shadow-card);
 }
 
-.dark .btn-primary {
-  background-color: rgb(52, 125, 216);
+.nb-shadow-sm {
+  box-shadow: 2px 2px 0px var(--shadow-card);
 }
 
-.dark .btn-primary:hover {
-  background-color: rgb(64, 131, 219);
+.nb-shadow-gold {
+  box-shadow: 5px 5px 0px var(--shadow-offset);
 }
 
-/* Explicit Github radius and shadow utility helpers */
-.rounded-github {
-  border-radius: 6px;
+.nb-shadow-ink {
+  box-shadow: 3px 3px 0px #141414;
 }
-.rounded-t-github {
-  border-top-left-radius: 6px;
-  border-top-right-radius: 6px;
+
+/* Tilted gold block highlight for display headlines */
+.nb-tilt-highlight {
+  display: inline-block;
+  background-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
+  padding: 0.02em 0.35em 0.06em;
+  border: 1.5px solid #141414;
+  transform: rotate(-1.4deg);
+  box-shadow: 3px 3px 0px var(--shadow-offset);
 }
-.rounded-b-github {
-  border-bottom-left-radius: 6px;
-  border-bottom-right-radius: 6px;
+
+/* Keycap badges */
+.nb-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 3px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
 }
-.shadow-github {
-  box-shadow: 0 1px 3px rgba(31, 35, 40, 0.12), 0 8px 24px rgba(66, 74, 83, 0.08);
+
+.nb-kbd-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 3px;
+  background-color: #ebe8de;
+  border: 1px solid #141414;
+  color: #141414;
 }
-.dark .shadow-github {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+
+/* Interactive buttons */
+.nb-btn-gold {
+  background-color: var(--accent-gold);
+  color: var(--accent-gold-ink);
+  border: 1.5px solid #141414;
+  box-shadow: 3px 3px 0px var(--shadow-offset);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+}
+
+.nb-btn-gold:hover:not(:disabled) {
+  background-color: var(--accent-gold-hover);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--shadow-offset);
+}
+
+.nb-btn-gold:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px var(--shadow-offset);
+}
+
+.nb-btn-dark {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+
+.nb-btn-dark:hover:not(:disabled) {
+  background-color: var(--bg-elevated);
+  border-color: var(--text-secondary);
+}
+
+.nb-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+}
+
+.nb-card-interactive {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.14s ease;
+}
+
+.nb-card-interactive:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-elevated);
 }
 
 /* Code styling */
 code {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85em;
-  padding: 0.15em 0.35em;
-  border-radius: 4px;
-  background-color: var(--color-canvas-subtle);
-  border: 1px solid var(--color-border-default);
+  padding: 0.15em 0.4em;
+  border-radius: 3px;
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
 }

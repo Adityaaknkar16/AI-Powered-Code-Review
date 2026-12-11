@@ -2,22 +2,21 @@ import React, { useState } from 'react';
 import { AlertCircle, AlertTriangle, Info, Copy, Check } from 'lucide-react';
 
 function FormattedComment({ text }) {
-  // Simple markdown-like formatter for code blocks, inline code, and bold text
-  const parts = text.split(/(```[\s\S]*?```|`[^`]+`|\*\*[^*]+\*\*)/g);
+  const parts = (text || '').split(/(```[\s\S]*?```|`[^`]+`|\*\*[^*]+\*\*)/g);
 
   return (
-    <div className="text-sm leading-relaxed" style={{ color: 'var(--color-fg-default)' }}>
+    <div className="text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
       {parts.map((part, index) => {
         if (part.startsWith('```') && part.endsWith('```')) {
           const codeContent = part.slice(3, -3).replace(/^[a-z]+\n/i, '');
           return (
-            <pre 
-              key={index} 
-              className="my-2 p-3 rounded-md font-mono text-xs overflow-x-auto border"
-              style={{ 
-                backgroundColor: 'var(--color-canvas-subtle)',
-                borderColor: 'var(--color-border-default)',
-                color: 'var(--color-fg-default)'
+            <pre
+              key={index}
+              className="my-2.5 p-3 rounded-[3px] font-mono text-xs overflow-x-auto border"
+              style={{
+                backgroundColor: 'var(--bg-inset)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)',
               }}
             >
               <code>{codeContent}</code>
@@ -25,15 +24,11 @@ function FormattedComment({ text }) {
           );
         }
         if (part.startsWith('`') && part.endsWith('`')) {
-          return (
-            <code key={index}>
-              {part.slice(1, -1)}
-            </code>
-          );
+          return <code key={index}>{part.slice(1, -1)}</code>;
         }
         if (part.startsWith('**') && part.endsWith('**')) {
           return (
-            <strong key={index} className="font-semibold">
+            <strong key={index} className="font-bold">
               {part.slice(2, -2)}
             </strong>
           );
@@ -51,27 +46,27 @@ export default function CommentCard({ comment, isLast }) {
     switch (severity.toLowerCase()) {
       case 'high':
         return {
-          icon: <AlertCircle size={14} />,
-          label: 'High Severity',
-          color: 'var(--color-danger-fg)',
-          bg: 'var(--color-danger-subtle)',
-          border: 'var(--color-danger-fg)',
+          icon: <AlertCircle size={13} />,
+          label: 'HIGH SEVERITY',
+          color: 'var(--danger-fg)',
+          bg: 'var(--danger-bg)',
+          border: 'var(--danger-border)',
         };
       case 'medium':
         return {
-          icon: <AlertTriangle size={14} />,
-          label: 'Medium Warning',
-          color: 'var(--color-attention-fg)',
-          bg: 'var(--color-attention-subtle)',
-          border: 'var(--color-attention-fg)',
+          icon: <AlertTriangle size={13} />,
+          label: 'MEDIUM WARNING',
+          color: 'var(--warning-fg)',
+          bg: 'var(--warning-bg)',
+          border: 'var(--warning-border)',
         };
       default:
         return {
-          icon: <Info size={14} />,
-          label: 'Low / Note',
-          color: 'var(--color-fg-muted)',
-          bg: 'var(--color-canvas-subtle)',
-          border: 'var(--color-border-default)',
+          icon: <Info size={13} />,
+          label: 'LOW / NOTE',
+          color: 'var(--text-secondary)',
+          bg: 'var(--bg-elevated)',
+          border: 'var(--border-strong)',
         };
     }
   };
@@ -79,38 +74,41 @@ export default function CommentCard({ comment, isLast }) {
   const config = getSeverityConfig(comment.severity);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(`Line ${comment.line} [${comment.severity.toUpperCase()}]: ${comment.comment}`);
+    navigator.clipboard.writeText(
+      `Line ${comment.line} [${comment.severity.toUpperCase()}]: ${comment.comment}`
+    );
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div 
-      className={`px-4 py-3.5 border-x ${isLast ? 'border-b rounded-b-github' : 'border-b'} transition-colors`}
-      style={{ 
-        backgroundColor: 'var(--color-canvas-default)',
-        borderColor: 'var(--color-border-default)'
+    <div
+      className={`px-4 py-4 border-x ${
+        isLast ? 'border-b rounded-b-[4px]' : 'border-b'
+      } transition-colors`}
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: 'var(--border-default)',
       }}
     >
-      {/* Header with line number, severity and copy action */}
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
         <div className="flex items-center gap-2">
-          <span 
-            className="text-xs font-mono font-semibold px-1.5 py-0.5 rounded border"
-            style={{ 
-              backgroundColor: 'var(--color-canvas-subtle)',
-              borderColor: 'var(--color-border-default)',
-              color: 'var(--color-accent-fg)' 
+          <span
+            className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-[2px] border"
+            style={{
+              backgroundColor: 'var(--bg-inset)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--accent-gold)',
             }}
           >
-            Line {comment.line}
+            LINE {comment.line}
           </span>
-          <span 
-            className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border uppercase tracking-wide"
-            style={{ 
+          <span
+            className="flex items-center gap-1 px-2 py-0.5 rounded-[2px] font-mono text-[10px] font-bold border uppercase tracking-wider"
+            style={{
               backgroundColor: config.bg,
               borderColor: config.border,
-              color: config.color
+              color: config.color,
             }}
           >
             {config.icon}
@@ -119,19 +117,26 @@ export default function CommentCard({ comment, isLast }) {
         </div>
 
         <button
+          type="button"
           onClick={handleCopy}
-          className="p-1 rounded text-xs hover:underline flex items-center gap-1 transition-colors"
-          style={{ color: 'var(--color-fg-muted)' }}
+          className="px-2 py-1 rounded-[2px] border font-mono text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'var(--border-default)',
+            color: 'var(--text-secondary)',
+          }}
           title="Copy comment to clipboard"
         >
-          {copied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
-          <span className="text-xs">{copied ? 'Copied' : 'Copy'}</span>
+          {copied ? (
+            <Check size={12} style={{ color: 'var(--accent-mint)' }} />
+          ) : (
+            <Copy size={12} />
+          )}
+          <span>{copied ? 'COPIED' : 'COPY'}</span>
         </button>
       </div>
 
-      {/* Formatted comment text */}
       <FormattedComment text={comment.comment} />
     </div>
   );
 }
-

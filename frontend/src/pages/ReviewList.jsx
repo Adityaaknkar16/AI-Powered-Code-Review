@@ -1,19 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getRepoReviews, simulateReview, getConnectedRepos } from '../api';
+import {
+  getRepoReviews,
+  simulateReview,
+  getConnectedRepos,
+  connectRepo,
+} from '../api';
 import ReviewRow from '../components/ReviewRow';
-import { 
-  ChevronLeft, 
-  Search, 
-  Play, 
-  Loader2, 
-  Filter, 
-  ShieldAlert, 
-  AlertTriangle, 
-  Info, 
-  CheckCircle,
+import {
+  ChevronLeft,
+  Search,
+  Play,
+  Loader2,
+  Filter,
+  ShieldAlert,
+  AlertTriangle,
+  Info,
   ExternalLink,
-  GitBranch
+  GitPullRequest,
 } from 'lucide-react';
 
 export default function ReviewList() {
@@ -24,11 +28,11 @@ export default function ReviewList() {
   const [repoObj, setRepoObj] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
   const [isSimulating, setIsSimulating] = useState(false);
 
-  // Search and filter state
   const [searchQuery, setSearchQuery] = useState('');
-  const [severityFilter, setSeverityFilter] = useState('all'); // all | high | medium | clean
+  const [severityFilter, setSeverityFilter] = useState('all');
 
   useEffect(() => {
     loadData();
@@ -40,10 +44,12 @@ export default function ReviewList() {
       setError(null);
       const [reviewData, repos] = await Promise.all([
         getRepoReviews(decodedRepoName),
-        getConnectedRepos().catch(() => [])
+        getConnectedRepos().catch(() => []),
       ]);
       setReviews(reviewData || []);
-      const found = repos.find(r => r.name.toLowerCase() === decodedRepoName.toLowerCase());
+      const found = repos.find(
+        (r) => r.name.toLowerCase() === decodedRepoName.toLowerCase()
+      );
       setRepoObj(found || null);
     } catch (err) {
       setError(err.message);
@@ -53,6 +59,7 @@ export default function ReviewList() {
   };
 
   const handleSimulate = async () => {
+    setActionError(null);
     let targetId = repoObj?._id || repoObj?.id || reviews[0]?.repoId?._id;
     if (!targetId) {
       try {
@@ -62,7 +69,7 @@ export default function ReviewList() {
         targetId = newRepo._id || newRepo.id;
       } catch (err) {
         setIsSimulating(false);
-        alert(`Could not connect repository: ${err.message}`);
+        setActionError(`Could not connect repository: ${err.message}`);
         return;
       }
     }
@@ -72,7 +79,7 @@ export default function ReviewList() {
       const newRev = await simulateReview(targetId);
       setReviews((prev) => [newRev, ...prev]);
     } catch (err) {
-      alert(`Simulation failed: ${err.message}`);
+      setActionError(`Simulation failed: ${err.message}`);
     } finally {
       setIsSimulating(false);
     }
@@ -83,17 +90,16 @@ export default function ReviewList() {
   let totalLow = 0;
 
   reviews.forEach((review) => {
-    const stats = review.summaryStats;
-    if (stats) {
-      totalHigh += stats.highCount || 0;
-      totalMedium += stats.mediumCount || 0;
-      totalLow += stats.lowCount || 0;
+    const s = review.summaryStats;
+    if (s) {
+      totalHigh += s.highCount || 0;
+      totalMedium += s.mediumCount || 0;
+      totalLow += s.lowCount || 0;
     }
   });
 
   const totalIssues = totalHigh + totalMedium + totalLow;
 
-  // Filter reviews
   const filteredReviews = reviews.filter((review) => {
     const title = (review.title || review.prTitle || '').toLowerCase();
     const author = (review.sender || '').toLowerCase();
@@ -116,22 +122,16 @@ export default function ReviewList() {
 
   if (loading) {
     return (
-      <div className="space-y-3">
-        <div 
-          className="h-20 rounded-github border animate-pulse" 
-          style={{ 
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
+      <div className="space-y-4">
+        <div
+          className="h-24 rounded-[4px] border animate-pulse"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
         />
         {[1, 2, 3].map((i) => (
-          <div 
-            key={i} 
-            className="h-16 rounded-github border animate-pulse" 
-            style={{ 
-              backgroundColor: 'var(--color-canvas-default)',
-              borderColor: 'var(--color-border-default)'
-            }}
+          <div
+            key={i}
+            className="h-16 rounded-[4px] border animate-pulse"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
           />
         ))}
       </div>
@@ -140,12 +140,12 @@ export default function ReviewList() {
 
   if (error) {
     return (
-      <div 
-        className="p-4 rounded-github border text-sm"
-        style={{ 
-          backgroundColor: 'var(--color-danger-subtle)',
-          borderColor: 'var(--color-danger-fg)',
-          color: 'var(--color-danger-fg)'
+      <div
+        className="p-4 rounded-[4px] border font-mono text-xs"
+        style={{
+          backgroundColor: 'var(--danger-bg)',
+          borderColor: 'var(--danger-border)',
+          color: 'var(--danger-fg)',
         }}
       >
         Failed to load reviews: {error}
@@ -155,195 +155,198 @@ export default function ReviewList() {
 
   return (
     <div className="space-y-6">
-      {/* Header with back link and simulate action */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <Link 
-            to="/" 
-            className="inline-flex items-center gap-1 text-xs mb-2 hover:no-underline font-medium"
-            style={{ color: 'var(--color-accent-fg)' }}
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider mb-2 hover:underline"
+            style={{ color: 'var(--accent-gold)' }}
           >
             <ChevronLeft size={14} />
             Back to Repositories
           </Link>
-          <div className="flex items-center gap-3">
-            <h1 
-              className="text-2xl font-semibold"
-              style={{ color: 'var(--color-fg-default)' }}
-            >
+
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="font-display font-black uppercase text-2xl sm:text-3xl tracking-tight">
               {decodedRepoName}
             </h1>
             <a
               href={`https://github.com/${decodedRepoName}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-1 rounded-md text-xs hover:underline flex items-center gap-1 border"
-              style={{
-                backgroundColor: 'var(--color-canvas-default)',
-                borderColor: 'var(--color-border-default)',
-                color: 'var(--color-fg-muted)'
-              }}
+              className="nb-btn-dark px-2.5 py-1 rounded-[3px] font-mono text-[11px] font-semibold inline-flex items-center gap-1 hover:no-underline"
               title="Open repository on GitHub"
             >
               <ExternalLink size={12} />
               GitHub
             </a>
           </div>
-          <p 
-            className="text-xs mt-1"
-            style={{ color: 'var(--color-fg-muted)' }}
-          >
-            {reviews.length} pull {reviews.length === 1 ? 'request' : 'requests'} reviewed · {totalIssues} {totalIssues === 1 ? 'issue' : 'issues'} found
+
+          <p className="font-mono text-xs mt-1.5" style={{ color: 'var(--text-secondary)' }}>
+            {reviews.length} pull {reviews.length === 1 ? 'request' : 'requests'} reviewed ·{' '}
+            {totalIssues} {totalIssues === 1 ? 'issue' : 'issues'} detected
           </p>
         </div>
 
-        {/* Action Button: Trigger Test PR Review */}
-        <div>
+        <button
+          type="button"
+          onClick={handleSimulate}
+          disabled={isSimulating}
+          className="nb-btn-gold px-4 py-2 rounded-[3px] text-xs font-bold uppercase tracking-wider flex items-center gap-2 self-start sm:self-center cursor-pointer disabled:opacity-50"
+        >
+          {isSimulating ? (
+            <>
+              <Loader2 size={14} className="animate-spin" />
+              Analyzing New PR…
+            </>
+          ) : (
+            <>
+              <Play size={14} />
+              Simulate PR Review
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Action Error */}
+      {actionError && (
+        <div
+          className="p-3 rounded-[4px] border font-mono text-xs flex items-center justify-between gap-3"
+          style={{
+            backgroundColor: 'var(--danger-bg)',
+            borderColor: 'var(--danger-border)',
+            color: 'var(--danger-fg)',
+          }}
+        >
+          <span>{actionError}</span>
           <button
-            onClick={handleSimulate}
-            disabled={isSimulating}
-            className="px-3.5 py-2 rounded-github text-xs font-semibold text-white border flex items-center gap-1.5 disabled:opacity-50"
-            style={{
-              backgroundColor: 'rgb(31, 111, 235)',
-              borderColor: 'rgba(31, 35, 40, 0.15)'
-            }}
+            type="button"
+            onClick={() => setActionError(null)}
+            className="underline cursor-pointer shrink-0"
           >
-            {isSimulating ? (
-              <>
-                <Loader2 size={14} className="animate-spin" />
-                Analyzing New PR…
-              </>
-            ) : (
-              <>
-                <Play size={14} />
-                Test / Simulate PR Review
-              </>
-            )}
+            Dismiss
           </button>
         </div>
-      </div>
+      )}
 
-      {/* Severity breakdown pills */}
+      {/* Severity Scorecard */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div 
-          className="p-3 rounded-github border"
-          style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <span className="text-xs" style={{ color: 'var(--color-fg-muted)' }}>Total Reviews</span>
-          <p className="text-xl font-bold mt-1" style={{ color: 'var(--color-fg-default)' }}>{reviews.length}</p>
+        <div className="nb-card p-3.5">
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <GitPullRequest size={12} style={{ color: 'var(--accent-mint)' }} /> Total Reviews
+          </span>
+          <p className="font-display font-black text-2xl mt-1.5">{reviews.length}</p>
         </div>
-        <div 
-          className="p-3 rounded-github border"
-          style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <span className="text-xs flex items-center gap-1" style={{ color: 'var(--color-danger-fg)' }}>
+
+        <div className="nb-card p-3.5">
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+            style={{ color: 'var(--danger-fg)' }}
+          >
             <ShieldAlert size={12} /> High Severity
           </span>
-          <p className="text-xl font-bold mt-1" style={{ color: 'var(--color-danger-fg)' }}>{totalHigh}</p>
+          <p
+            className="font-display font-black text-2xl mt-1.5"
+            style={{ color: 'var(--danger-fg)' }}
+          >
+            {totalHigh}
+          </p>
         </div>
-        <div 
-          className="p-3 rounded-github border"
-          style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <span className="text-xs flex items-center gap-1" style={{ color: 'var(--color-attention-fg)' }}>
+
+        <div className="nb-card p-3.5">
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+            style={{ color: 'var(--warning-fg)' }}
+          >
             <AlertTriangle size={12} /> Medium Warnings
           </span>
-          <p className="text-xl font-bold mt-1" style={{ color: 'var(--color-attention-fg)' }}>{totalMedium}</p>
+          <p
+            className="font-display font-black text-2xl mt-1.5"
+            style={{ color: 'var(--warning-fg)' }}
+          >
+            {totalMedium}
+          </p>
         </div>
-        <div 
-          className="p-3 rounded-github border"
-          style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <span className="text-xs flex items-center gap-1" style={{ color: 'var(--color-fg-muted)' }}>
-            <Info size={12} /> Low / Style Notes
+
+        <div className="nb-card p-3.5">
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            <Info size={12} /> Low / Style
           </span>
-          <p className="text-xl font-bold mt-1" style={{ color: 'var(--color-fg-default)' }}>{totalLow}</p>
+          <p className="font-display font-black text-2xl mt-1.5">{totalLow}</p>
         </div>
       </div>
 
-      {/* Search & Filter Toolbar */}
+      {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div 
-          className="flex items-center gap-2 px-3 py-1.5 rounded-github border w-full max-w-md text-xs"
+        <div
+          className="flex items-center gap-2 px-3 py-2 rounded-[3px] border w-full max-w-md text-xs"
           style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)',
-            color: 'var(--color-fg-default)'
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-default)',
+            color: 'var(--text-primary)',
           }}
         >
-          <Search size={14} style={{ color: 'var(--color-fg-muted)' }} />
+          <Search size={14} style={{ color: 'var(--text-muted)' }} />
           <input
             type="text"
-            placeholder="Search pull requests or authors..."
+            placeholder="Search pull requests, #number, or authors..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-transparent outline-none"
+            className="w-full bg-transparent outline-none font-mono text-xs"
           />
         </div>
 
-        {/* Severity Filter */}
         <div className="flex items-center gap-2">
-          <Filter size={14} style={{ color: 'var(--color-fg-muted)' }} />
+          <Filter size={14} style={{ color: 'var(--text-muted)' }} />
           <select
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
-            className="text-xs px-2.5 py-1.5 rounded-github border font-medium outline-none cursor-pointer"
+            className="text-xs font-mono px-3 py-2 rounded-[3px] border font-semibold outline-none cursor-pointer"
             style={{
-              backgroundColor: 'var(--color-canvas-default)',
-              borderColor: 'var(--color-border-default)',
-              color: 'var(--color-fg-default)'
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-default)',
+              color: 'var(--text-primary)',
             }}
           >
-            <option value="all">All Severities</option>
-            <option value="high">High Issues Only</option>
-            <option value="medium">Medium Issues Only</option>
-            <option value="clean">Clean / 0 Issues</option>
+            <option value="all">ALL SEVERITIES</option>
+            <option value="high">HIGH ISSUES ONLY</option>
+            <option value="medium">MEDIUM ISSUES ONLY</option>
+            <option value="clean">CLEAN / 0 ISSUES</option>
           </select>
         </div>
       </div>
 
-      {/* Reviews Table / Empty state */}
+      {/* Reviews Table */}
       {filteredReviews.length === 0 ? (
-        <div 
-          className="p-8 rounded-github border text-center text-sm"
-          style={{ 
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)',
-            color: 'var(--color-fg-muted)'
+        <div
+          className="p-10 rounded-[4px] border border-dashed text-center font-mono text-xs"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--text-secondary)',
           }}
         >
           {searchQuery || severityFilter !== 'all'
-            ? 'No pull request reviews match the current filter.'
-            : 'No pull request reviews yet. Click "Test / Simulate PR Review" above or open a PR on GitHub.'}
+            ? 'NO PULL REQUEST REVIEWS MATCH YOUR CURRENT FILTER.'
+            : 'NO REVIEWS YET. CLICK "SIMULATE PR REVIEW" ABOVE OR OPEN A PR ON GITHUB.'}
         </div>
       ) : (
-        <div 
-          className="rounded-github border overflow-hidden"
-          style={{ 
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
+        <div className="nb-card overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr 
-                className="border-b text-xs font-semibold"
-                style={{ 
-                  backgroundColor: 'var(--color-canvas-subtle)',
-                  borderColor: 'var(--color-border-default)',
-                  color: 'var(--color-fg-muted)'
+              <tr
+                className="border-b font-mono text-[11px] uppercase tracking-wider"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-default)',
+                  color: 'var(--text-muted)',
                 }}
               >
                 <th className="py-2.5 px-4">Pull Request</th>
@@ -366,4 +369,3 @@ export default function ReviewList() {
     </div>
   );
 }
-

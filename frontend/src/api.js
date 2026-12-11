@@ -20,6 +20,11 @@ async function apiFetch(path, options = {}) {
     },
   });
 
+  if (res.status === 401 && path !== '/health') {
+    localStorage.removeItem('token');
+    window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+  }
+
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || `Request failed with status ${res.status}`);
@@ -113,4 +118,11 @@ export async function testDiffAnalysis(diffText, focusArea = 'full') {
     method: 'POST',
     body: JSON.stringify({ diff: diffText, focusArea }),
   });
+}
+
+/**
+ * Fetch backend service & database health status
+ */
+export async function getHealthStatus() {
+  return apiFetch('/health');
 }

@@ -1,14 +1,17 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { logout } from './authSlice';
+
+const initialState = {
+  history: [],
+  currentReview: null,
+  stats: null,
+  loading: false,
+  error: null,
+};
 
 const reviewSlice = createSlice({
   name: 'reviews',
-  initialState: {
-    history: [],
-    currentReview: null,
-    stats: null,
-    loading: false,
-    error: null,
-  },
+  initialState,
   reducers: {
     fetchReviewsStart(state) {
       state.loading = true;
@@ -27,8 +30,11 @@ const reviewSlice = createSlice({
     },
     fetchStatsSuccess(state, action) {
       state.stats = action.payload;
-    }
-  }
+    },
+  },
+  extraReducers: (builder) => {
+    builder.addCase(logout, () => initialState);
+  },
 });
 
 export const {

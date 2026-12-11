@@ -2,21 +2,25 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getReviewDetail } from '../api';
 import CommentCard from '../components/CommentCard';
-import { 
-  ChevronLeft, 
-  FileCode, 
-  CheckCircle, 
-  ExternalLink, 
-  Copy, 
-  Check, 
-  ShieldAlert, 
-  AlertTriangle, 
-  Info, 
-  Search, 
-  Zap, 
-  GitCommit, 
-  User 
+import {
+  ChevronLeft,
+  FileCode,
+  CheckCircle,
+  ExternalLink,
+  Copy,
+  Check,
+  ShieldAlert,
+  AlertTriangle,
+  Info,
+  Search,
+  Zap,
+  GitCommit,
+  User,
 } from 'lucide-react';
+
+function isSafeHttpUrl(url) {
+  return typeof url === 'string' && /^https?:\/\//i.test(url.trim());
+}
 
 export default function ReviewDetail() {
   const { repoName, reviewId } = useParams();
@@ -48,19 +52,13 @@ export default function ReviewDetail() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div 
-          className="h-10 rounded-github w-1/2 animate-pulse" 
-          style={{ 
-            backgroundColor: 'var(--color-canvas-default)',
-            border: '1px solid var(--color-border-default)'
-          }}
+        <div
+          className="h-12 rounded-[4px] w-1/2 border animate-pulse"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
         />
-        <div 
-          className="h-48 rounded-github animate-pulse" 
-          style={{ 
-            backgroundColor: 'var(--color-canvas-default)',
-            border: '1px solid var(--color-border-default)'
-          }}
+        <div
+          className="h-52 rounded-[4px] border animate-pulse"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
         />
       </div>
     );
@@ -68,12 +66,12 @@ export default function ReviewDetail() {
 
   if (error) {
     return (
-      <div 
-        className="p-4 rounded-github border text-sm"
-        style={{ 
-          backgroundColor: 'var(--color-danger-subtle)',
-          borderColor: 'var(--color-danger-fg)',
-          color: 'var(--color-danger-fg)'
+      <div
+        className="p-4 rounded-[4px] border font-mono text-xs"
+        style={{
+          backgroundColor: 'var(--danger-bg)',
+          borderColor: 'var(--danger-border)',
+          color: 'var(--danger-fg)',
         }}
       >
         Failed to load review: {error}
@@ -87,12 +85,17 @@ export default function ReviewDetail() {
   const title = review.title || review.prTitle;
   const date = review.date;
   const comments = review.comments || [];
-  const highCount = review.summaryStats?.highCount || comments.filter(c => c.severity === 'high').length;
-  const mediumCount = review.summaryStats?.mediumCount || comments.filter(c => c.severity === 'medium').length;
-  const lowCount = review.summaryStats?.lowCount || comments.filter(c => c.severity === 'low').length;
+  const highCount =
+    review.summaryStats?.highCount ||
+    comments.filter((c) => c.severity === 'high').length;
+  const mediumCount =
+    review.summaryStats?.mediumCount ||
+    comments.filter((c) => c.severity === 'medium').length;
+  const lowCount =
+    review.summaryStats?.lowCount ||
+    comments.filter((c) => c.severity === 'low').length;
   const totalIssues = highCount + mediumCount + lowCount;
 
-  // Group all comments by file
   const allCommentsByFile = comments.reduce((acc, comment) => {
     if (!acc[comment.file]) acc[comment.file] = [];
     acc[comment.file].push(comment);
@@ -101,10 +104,10 @@ export default function ReviewDetail() {
 
   const allFiles = Object.keys(allCommentsByFile);
 
-  // Filtered comments based on search, severity, and selected file
   const filteredComments = comments.filter((c) => {
     if (selectedFile !== 'ALL' && c.file !== selectedFile) return false;
-    if (severityFilter !== 'all' && c.severity.toLowerCase() !== severityFilter) return false;
+    if (severityFilter !== 'all' && c.severity.toLowerCase() !== severityFilter)
+      return false;
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const matchComment = (c.comment || '').toLowerCase().includes(q);
@@ -114,7 +117,6 @@ export default function ReviewDetail() {
     return true;
   });
 
-  // Group filtered comments by file for display
   const displayCommentsByFile = filteredComments.reduce((acc, comment) => {
     if (!acc[comment.file]) acc[comment.file] = [];
     acc[comment.file].push(comment);
@@ -126,7 +128,9 @@ export default function ReviewDetail() {
   const handleCopyFullReport = () => {
     let report = `# AI Code Review Summary: ${decodedRepoName} #${pullNumber}\n\n`;
     report += `**PR Title:** ${title}\n`;
-    report += `**Author:** @${review.sender || 'developer'} | **Commit:** \`${review.commitSha || 'latest'}\` | **Date:** ${date}\n`;
+    report += `**Author:** @${review.sender || 'developer'} | **Commit:** \`${
+      review.commitSha || 'latest'
+    }\` | **Date:** ${date}\n`;
     report += `**Issues Summary:** ${highCount} High, ${mediumCount} Medium, ${lowCount} Low\n\n`;
     report += `## Detailed Findings\n\n`;
 
@@ -134,7 +138,9 @@ export default function ReviewDetail() {
       report += `[PASSED] No issues detected. Code is clean and approved.\n`;
     } else {
       comments.forEach((c) => {
-        report += `### File: \`${c.file}\` (Line ${c.line}) - **[${c.severity.toUpperCase()}]**\n`;
+        report += `### File: \`${c.file}\` (Line ${
+          c.line
+        }) - **[${c.severity.toUpperCase()}]**\n`;
         report += `${c.comment}\n\n`;
       });
     }
@@ -150,8 +156,8 @@ export default function ReviewDetail() {
       <div>
         <Link
           to={`/repo/${encodeURIComponent(repoName)}`}
-          className="inline-flex items-center gap-1 text-xs mb-3 hover:no-underline font-medium"
-          style={{ color: 'var(--color-accent-fg)' }}
+          className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider mb-3 hover:underline"
+          style={{ color: 'var(--accent-gold)' }}
         >
           <ChevronLeft size={14} />
           Back to {decodedRepoName}
@@ -159,42 +165,44 @@ export default function ReviewDetail() {
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span 
-                className="font-mono text-xl font-bold"
-                style={{ color: 'var(--color-fg-muted)' }}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span
+                className="font-mono text-sm font-bold px-2 py-0.5 rounded-[3px] border border-[#141414]"
+                style={{ backgroundColor: 'var(--accent-gold)', color: '#141414' }}
               >
                 #{pullNumber}
               </span>
-              <h1 
-                className="text-2xl font-bold"
-                style={{ color: 'var(--color-fg-default)' }}
-              >
+              <h1 className="font-display font-black text-2xl tracking-tight">
                 {title}
               </h1>
             </div>
 
-            <div className="flex items-center gap-3 mt-2 flex-wrap text-xs" style={{ color: 'var(--color-fg-muted)' }}>
+            <div
+              className="flex items-center gap-3 mt-2.5 flex-wrap font-mono text-xs"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               {review.sender && (
                 <span className="flex items-center gap-1">
-                  <User size={13} />
-                  @{review.sender}
+                  <User size={13} />@{review.sender}
                 </span>
               )}
               {review.commitSha && (
-                <span className="flex items-center gap-1 font-mono">
+                <span className="flex items-center gap-1">
                   <GitCommit size={13} />
                   {review.commitSha.slice(0, 7)}
                 </span>
               )}
-              <span>•</span>
+              <span>·</span>
               <span>{date}</span>
               {review.turnaroundTimeMs && (
                 <>
-                  <span>•</span>
-                  <span className="flex items-center gap-1 font-semibold" style={{ color: 'var(--color-accent-fg)' }}>
+                  <span>·</span>
+                  <span
+                    className="flex items-center gap-1 font-bold"
+                    style={{ color: 'var(--accent-mint)' }}
+                  >
                     <Zap size={13} />
-                    {Math.round(review.turnaroundTimeMs / 100) / 10}s analysis speed
+                    {Math.round(review.turnaroundTimeMs / 100) / 10}s speed
                   </span>
                 </>
               )}
@@ -202,18 +210,13 @@ export default function ReviewDetail() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 self-start md:self-center">
-            {review.prUrl && (
+          <div className="flex items-center gap-2.5 self-start md:self-center">
+            {isSafeHttpUrl(review.prUrl) && (
               <a
                 href={review.prUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-github text-xs font-semibold border flex items-center gap-1.5 transition-colors"
-                style={{
-                  backgroundColor: 'var(--color-canvas-default)',
-                  borderColor: 'var(--color-border-default)',
-                  color: 'var(--color-fg-default)'
-                }}
+                className="nb-btn-dark px-3.5 py-2 rounded-[3px] text-xs font-semibold flex items-center gap-1.5 hover:no-underline"
               >
                 <ExternalLink size={13} />
                 View on GitHub
@@ -221,12 +224,9 @@ export default function ReviewDetail() {
             )}
 
             <button
+              type="button"
               onClick={handleCopyFullReport}
-              className="px-3 py-1.5 rounded-github text-xs font-semibold text-white border flex items-center gap-1.5"
-              style={{
-                backgroundColor: 'rgb(31, 111, 235)',
-                borderColor: 'rgba(31, 35, 40, 0.15)'
-              }}
+              className="nb-btn-gold px-4 py-2 rounded-[3px] text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
             >
               {copiedReport ? <Check size={13} /> : <Copy size={13} />}
               {copiedReport ? 'Copied Report' : 'Copy Report'}
@@ -237,150 +237,207 @@ export default function ReviewDetail() {
 
       {/* Summary Scorecard */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div 
-          className="p-3 rounded-github border"
-          style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <span className="text-xs" style={{ color: 'var(--color-fg-muted)' }}>Total Issues</span>
-          <p className="text-xl font-bold mt-1" style={{ color: 'var(--color-fg-default)' }}>{totalIssues}</p>
+        <div className="nb-card p-3.5">
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            Total Issues
+          </span>
+          <p className="font-display font-black text-2xl mt-1.5">{totalIssues}</p>
         </div>
-        <div 
-          className="p-3 rounded-github border"
-          style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <span className="text-xs flex items-center gap-1" style={{ color: 'var(--color-danger-fg)' }}>
+
+        <div className="nb-card p-3.5">
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+            style={{ color: 'var(--danger-fg)' }}
+          >
             <ShieldAlert size={12} /> High Severity
           </span>
-          <p className="text-xl font-bold mt-1" style={{ color: 'var(--color-danger-fg)' }}>{highCount}</p>
+          <p
+            className="font-display font-black text-2xl mt-1.5"
+            style={{ color: 'var(--danger-fg)' }}
+          >
+            {highCount}
+          </p>
         </div>
-        <div 
-          className="p-3 rounded-github border"
-          style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <span className="text-xs flex items-center gap-1" style={{ color: 'var(--color-attention-fg)' }}>
+
+        <div className="nb-card p-3.5">
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+            style={{ color: 'var(--warning-fg)' }}
+          >
             <AlertTriangle size={12} /> Medium
           </span>
-          <p className="text-xl font-bold mt-1" style={{ color: 'var(--color-attention-fg)' }}>{mediumCount}</p>
+          <p
+            className="font-display font-black text-2xl mt-1.5"
+            style={{ color: 'var(--warning-fg)' }}
+          >
+            {mediumCount}
+          </p>
         </div>
-        <div 
-          className="p-3 rounded-github border"
-          style={{
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <span className="text-xs flex items-center gap-1" style={{ color: 'var(--color-fg-muted)' }}>
+
+        <div className="nb-card p-3.5">
+          <span
+            className="font-mono text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             <Info size={12} /> Low / Style
           </span>
-          <p className="text-xl font-bold mt-1" style={{ color: 'var(--color-fg-default)' }}>{lowCount}</p>
+          <p className="font-display font-black text-2xl mt-1.5">{lowCount}</p>
         </div>
       </div>
 
-      {/* Filter and File Navigation Toolbar */}
+      {/* Filters */}
       {comments.length > 0 && (
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div 
-              className="flex items-center gap-2 px-3 py-1.5 rounded-github border w-full max-w-md text-xs"
+            <div
+              className="flex items-center gap-2 px-3 py-2 rounded-[3px] border w-full max-w-md text-xs"
               style={{
-                backgroundColor: 'var(--color-canvas-default)',
-                borderColor: 'var(--color-border-default)',
-                color: 'var(--color-fg-default)'
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-default)',
+                color: 'var(--text-primary)',
               }}
             >
-              <Search size={14} style={{ color: 'var(--color-fg-muted)' }} />
+              <Search size={14} style={{ color: 'var(--text-muted)' }} />
               <input
                 type="text"
                 placeholder="Search comments or file paths..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent outline-none"
+                className="w-full bg-transparent outline-none font-mono text-xs"
               />
             </div>
 
-            {/* Severity Filter Chips */}
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5 flex-wrap font-mono text-[11px] font-bold">
               <button
+                type="button"
                 onClick={() => setSeverityFilter('all')}
-                className="px-2.5 py-1 rounded-github text-xs border font-medium transition-colors"
-                style={{
-                  backgroundColor: severityFilter === 'all' ? 'var(--color-accent-subtle)' : 'var(--color-canvas-default)',
-                  borderColor: severityFilter === 'all' ? 'var(--color-accent-fg)' : 'var(--color-border-default)',
-                  color: severityFilter === 'all' ? 'var(--color-accent-fg)' : 'var(--color-fg-default)'
-                }}
+                className="px-2.5 py-1.5 rounded-[3px] border cursor-pointer"
+                style={
+                  severityFilter === 'all'
+                    ? {
+                        backgroundColor: 'var(--accent-gold)',
+                        borderColor: '#141414',
+                        color: '#141414',
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-surface)',
+                        borderColor: 'var(--border-default)',
+                        color: 'var(--text-secondary)',
+                      }
+                }
               >
-                All ({comments.length})
+                ALL ({comments.length})
               </button>
+
               <button
+                type="button"
                 onClick={() => setSeverityFilter('high')}
-                className="px-2.5 py-1 rounded-github text-xs border font-medium transition-colors"
+                className="px-2.5 py-1.5 rounded-[3px] border cursor-pointer"
                 style={{
-                  backgroundColor: severityFilter === 'high' ? 'var(--color-danger-subtle)' : 'var(--color-canvas-default)',
-                  borderColor: severityFilter === 'high' ? 'var(--color-danger-fg)' : 'var(--color-border-default)',
-                  color: severityFilter === 'high' ? 'var(--color-danger-fg)' : 'var(--color-fg-default)'
+                  backgroundColor:
+                    severityFilter === 'high' ? 'var(--danger-bg)' : 'var(--bg-surface)',
+                  borderColor:
+                    severityFilter === 'high'
+                      ? 'var(--danger-border)'
+                      : 'var(--border-default)',
+                  color:
+                    severityFilter === 'high'
+                      ? 'var(--danger-fg)'
+                      : 'var(--text-secondary)',
                 }}
               >
-                High ({highCount})
+                HIGH ({highCount})
               </button>
+
               <button
+                type="button"
                 onClick={() => setSeverityFilter('medium')}
-                className="px-2.5 py-1 rounded-github text-xs border font-medium transition-colors"
+                className="px-2.5 py-1.5 rounded-[3px] border cursor-pointer"
                 style={{
-                  backgroundColor: severityFilter === 'medium' ? 'var(--color-attention-subtle)' : 'var(--color-canvas-default)',
-                  borderColor: severityFilter === 'medium' ? 'var(--color-attention-fg)' : 'var(--color-border-default)',
-                  color: severityFilter === 'medium' ? 'var(--color-attention-fg)' : 'var(--color-fg-default)'
+                  backgroundColor:
+                    severityFilter === 'medium' ? 'var(--warning-bg)' : 'var(--bg-surface)',
+                  borderColor:
+                    severityFilter === 'medium'
+                      ? 'var(--warning-border)'
+                      : 'var(--border-default)',
+                  color:
+                    severityFilter === 'medium'
+                      ? 'var(--warning-fg)'
+                      : 'var(--text-secondary)',
                 }}
               >
-                Medium ({mediumCount})
+                MEDIUM ({mediumCount})
               </button>
+
               <button
+                type="button"
                 onClick={() => setSeverityFilter('low')}
-                className="px-2.5 py-1 rounded-github text-xs border font-medium transition-colors"
+                className="px-2.5 py-1.5 rounded-[3px] border cursor-pointer"
                 style={{
-                  backgroundColor: severityFilter === 'low' ? 'var(--color-canvas-subtle)' : 'var(--color-canvas-default)',
-                  borderColor: severityFilter === 'low' ? 'var(--color-fg-muted)' : 'var(--color-border-default)',
-                  color: severityFilter === 'low' ? 'var(--color-fg-default)' : 'var(--color-fg-default)'
+                  backgroundColor:
+                    severityFilter === 'low' ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                  borderColor:
+                    severityFilter === 'low'
+                      ? 'var(--border-strong)'
+                      : 'var(--border-default)',
+                  color: 'var(--text-secondary)',
                 }}
               >
-                Low ({lowCount})
+                LOW ({lowCount})
               </button>
             </div>
           </div>
 
-          {/* File selector pills */}
           {allFiles.length > 1 && (
             <div className="flex items-center gap-1.5 flex-wrap pt-1">
-              <span className="text-xs font-medium mr-1" style={{ color: 'var(--color-fg-muted)' }}>Files:</span>
-              <button
-                onClick={() => setSelectedFile('ALL')}
-                className="px-2 py-0.5 rounded-full text-xs font-mono border"
-                style={{
-                  backgroundColor: selectedFile === 'ALL' ? 'var(--color-accent-subtle)' : 'var(--color-canvas-default)',
-                  borderColor: selectedFile === 'ALL' ? 'var(--color-accent-fg)' : 'var(--color-border-default)',
-                  color: selectedFile === 'ALL' ? 'var(--color-accent-fg)' : 'var(--color-fg-muted)'
-                }}
+              <span
+                className="font-mono text-[10px] font-bold uppercase mr-1"
+                style={{ color: 'var(--text-muted)' }}
               >
-                All Files ({allFiles.length})
+                Files:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedFile('ALL')}
+                className="px-2.5 py-1 rounded-[2px] text-[11px] font-mono font-semibold border cursor-pointer"
+                style={
+                  selectedFile === 'ALL'
+                    ? {
+                        backgroundColor: 'var(--accent-cream)',
+                        borderColor: '#141414',
+                        color: 'var(--accent-cream-ink)',
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-surface)',
+                        borderColor: 'var(--border-default)',
+                        color: 'var(--text-secondary)',
+                      }
+                }
+              >
+                ALL FILES ({allFiles.length})
               </button>
               {allFiles.map((file) => (
                 <button
                   key={file}
+                  type="button"
                   onClick={() => setSelectedFile(file)}
-                  className="px-2 py-0.5 rounded-full text-xs font-mono border truncate max-w-xs"
-                  style={{
-                    backgroundColor: selectedFile === file ? 'var(--color-accent-subtle)' : 'var(--color-canvas-default)',
-                    borderColor: selectedFile === file ? 'var(--color-accent-fg)' : 'var(--color-border-default)',
-                    color: selectedFile === file ? 'var(--color-accent-fg)' : 'var(--color-fg-muted)'
-                  }}
+                  className="px-2.5 py-1 rounded-[2px] text-[11px] font-mono border truncate max-w-xs cursor-pointer"
+                  style={
+                    selectedFile === file
+                      ? {
+                          backgroundColor: 'var(--accent-cream)',
+                          borderColor: '#141414',
+                          color: 'var(--accent-cream-ink)',
+                        }
+                      : {
+                          backgroundColor: 'var(--bg-surface)',
+                          borderColor: 'var(--border-default)',
+                          color: 'var(--text-secondary)',
+                        }
+                  }
                   title={file}
                 >
                   {file.split('/').pop()} ({allCommentsByFile[file].length})
@@ -391,79 +448,66 @@ export default function ReviewDetail() {
         </div>
       )}
 
-      {/* Main Comments List or Zero State */}
+      {/* Main Findings */}
       {comments.length === 0 ? (
-        <div 
-          className="p-10 rounded-github border text-center"
-          style={{ 
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)'
-          }}
-        >
-          <div 
-            className="inline-flex p-3 rounded-full mb-3"
-            style={{ backgroundColor: 'var(--color-success-subtle)' }}
+        <div className="nb-card p-10 text-center space-y-2">
+          <span
+            className="inline-flex p-3 rounded-[4px] border border-[#141414] mb-1"
+            style={{ backgroundColor: 'var(--accent-mint)', color: '#141414' }}
           >
-            <CheckCircle size={32} style={{ color: 'var(--color-success-fg)' }} />
-          </div>
-          <h3 
-            className="text-base font-semibold mb-1"
-            style={{ color: 'var(--color-fg-default)' }}
-          >
+            <CheckCircle size={28} />
+          </span>
+          <h3 className="font-display font-black uppercase text-base">
             No issues found
           </h3>
-          <p 
-            className="text-sm max-w-md mx-auto"
-            style={{ color: 'var(--color-fg-muted)' }}
-          >
-            Gemini AI reviewed all changes in this pull request and found 0 security or correctness issues. Great work!
+          <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--text-secondary)' }}>
+            Gemini AI reviewed all additions in this pull request and found 0 security or correctness issues.
           </p>
         </div>
       ) : displayFiles.length === 0 ? (
-        <div 
-          className="p-8 rounded-github border text-center text-sm"
-          style={{ 
-            backgroundColor: 'var(--color-canvas-default)',
-            borderColor: 'var(--color-border-default)',
-            color: 'var(--color-fg-muted)'
+        <div
+          className="p-8 rounded-[4px] border border-dashed text-center font-mono text-xs"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--text-secondary)',
           }}
         >
-          No review comments match the selected filters.
+          NO REVIEW COMMENTS MATCH THE SELECTED FILTERS.
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {displayFiles.map((filename) => (
             <div key={filename}>
-              {/* File header */}
-              <div 
-                className="flex items-center gap-2 px-3 py-2 rounded-t-github border font-mono text-xs font-semibold"
-                style={{ 
-                  backgroundColor: 'var(--color-canvas-subtle)',
-                  borderColor: 'var(--color-border-default)',
-                  color: 'var(--color-fg-default)'
+              <div
+                className="flex items-center gap-2 px-4 py-2.5 rounded-t-[4px] border font-mono text-xs font-bold"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-default)',
+                  color: 'var(--text-primary)',
                 }}
               >
-                <FileCode size={15} style={{ color: 'var(--color-fg-muted)' }} />
+                <FileCode size={14} style={{ color: 'var(--accent-gold)' }} />
                 <span className="truncate">{filename}</span>
-                <span 
-                  className="ml-auto px-2 py-0.5 rounded-full text-xs font-sans font-medium"
-                  style={{ 
-                    backgroundColor: 'var(--color-canvas-default)',
-                    color: 'var(--color-fg-muted)',
-                    border: '1px solid var(--color-border-default)'
+                <span
+                  className="ml-auto px-2 py-0.5 rounded-[2px] font-mono text-[10px] border"
+                  style={{
+                    backgroundColor: 'var(--bg-inset)',
+                    color: 'var(--text-secondary)',
+                    borderColor: 'var(--border-strong)',
                   }}
                 >
-                  {displayCommentsByFile[filename].length} {displayCommentsByFile[filename].length === 1 ? 'issue' : 'issues'}
+                  {displayCommentsByFile[filename].length}{' '}
+                  {displayCommentsByFile[filename].length === 1 ? 'ISSUE' : 'ISSUES'}
                 </span>
               </div>
 
-              {/* Comments */}
               <div className="space-y-0">
                 {displayCommentsByFile[filename].map((comment, index) => (
-                  <CommentCard 
-                    key={index} 
-                    comment={comment} 
-                    isLast={index === displayCommentsByFile[filename].length - 1} 
+                  <CommentCard
+                    key={index}
+                    comment={comment}
+                    isLast={index === displayCommentsByFile[filename].length - 1}
                   />
                 ))}
               </div>
@@ -474,4 +518,3 @@ export default function ReviewDetail() {
     </div>
   );
 }
-

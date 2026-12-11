@@ -1,19 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  GitBranch, 
-  CheckCircle, 
-  XCircle, 
-  Settings, 
-  Trash2, 
-  Play, 
-  Shield, 
-  Cpu, 
-  FileText, 
-  Eye, 
+import {
+  GitBranch,
+  CheckCircle,
+  XCircle,
+  Trash2,
+  Play,
+  Shield,
+  Cpu,
+  FileText,
+  Eye,
   Loader2,
-  ChevronRight,
-  Sliders
+  ArrowRight,
+  Sliders,
 } from 'lucide-react';
 import { updateRepoSettings, deleteRepo, simulateReview } from '../api';
 
@@ -22,11 +21,17 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
   const [isUpdating, setIsUpdating] = useState(false);
   const [isSimulating, setIsSimulating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [actionError, setActionError] = useState(null);
 
-  // Settings form state
   const [focus, setFocus] = useState(repo.settings?.reviewFocus || 'full');
   const [minSeverity, setMinSeverity] = useState(repo.settings?.minSeverity || 'low');
   const [isActive, setIsActive] = useState(repo.isActive !== false);
+
+  useEffect(() => {
+    setFocus(repo.settings?.reviewFocus || 'full');
+    setMinSeverity(repo.settings?.minSeverity || 'low');
+    setIsActive(repo.isActive !== false);
+  }, [repo.isActive, repo.settings?.reviewFocus, repo.settings?.minSeverity]);
 
   const encodedName = encodeURIComponent(repo.name);
   const repoId = repo._id || repo.id;
@@ -34,13 +39,13 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
   const getFocusBadge = (f) => {
     switch (f) {
       case 'security':
-        return { label: 'Security', icon: <Shield size={12} className="text-rose-500" /> };
+        return { label: 'Security', color: '#ff6b6b', icon: <Shield size={11} /> };
       case 'performance':
-        return { label: 'Performance', icon: <Cpu size={12} className="text-amber-500" /> };
+        return { label: 'Performance', color: '#e4c052', icon: <Cpu size={11} /> };
       case 'style':
-        return { label: 'Style', icon: <FileText size={12} className="text-blue-500" /> };
+        return { label: 'Style', color: '#6eb4ff', icon: <FileText size={11} /> };
       default:
-        return { label: 'Full Review', icon: <Eye size={12} className="text-indigo-500" /> };
+        return { label: 'Full Review', color: '#c084fc', icon: <Eye size={11} /> };
     }
   };
 
@@ -50,6 +55,7 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
     e?.preventDefault?.();
     try {
       setIsUpdating(true);
+      setActionError(null);
       const updated = await updateRepoSettings(repoId, {
         reviewFocus: focus,
         minSeverity,
@@ -58,7 +64,7 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
       setShowSettings(false);
       if (onRepoUpdated) onRepoUpdated(updated);
     } catch (err) {
-      alert(`Failed to save settings: ${err.message}`);
+      setActionError(`Failed to save settings: ${err.message}`);
     } finally {
       setIsUpdating(false);
     }
@@ -69,13 +75,14 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
     e.stopPropagation();
     try {
       setIsUpdating(true);
+      setActionError(null);
       const updated = await updateRepoSettings(repoId, {
         isActive: !isActive,
       });
       setIsActive(!isActive);
       if (onRepoUpdated) onRepoUpdated(updated);
     } catch (err) {
-      alert(`Failed to update status: ${err.message}`);
+      setActionError(`Failed to update status: ${err.message}`);
     } finally {
       setIsUpdating(false);
     }
@@ -88,10 +95,11 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
 
     try {
       setIsDeleting(true);
+      setActionError(null);
       await deleteRepo(repoId);
       if (onRepoDeleted) onRepoDeleted(repoId);
     } catch (err) {
-      alert(`Failed to disconnect: ${err.message}`);
+      setActionError(`Failed to disconnect: ${err.message}`);
     } finally {
       setIsDeleting(false);
     }
@@ -102,218 +110,254 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
     e.stopPropagation();
     try {
       setIsSimulating(true);
+      setActionError(null);
       const newRev = await simulateReview(repoId);
       if (onReviewSimulated) onReviewSimulated(newRev);
       if (onRepoUpdated) {
         onRepoUpdated({ ...repo, prsReviewed: (repo.prsReviewed || 0) + 1 });
       }
     } catch (err) {
-      alert(`Simulation failed: ${err.message}`);
+      setActionError(`Simulation failed: ${err.message}`);
     } finally {
       setIsSimulating(false);
     }
   };
 
   return (
-    <div 
-      className="rounded-github border transition-all"
-      style={{ 
-        backgroundColor: 'var(--color-canvas-default)',
-        borderColor: 'var(--color-border-default)'
-      }}
-    >
+    <div className="nb-card-interactive">
       <div className="p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Main repo info link */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Main Repo Info */}
           <Link
             to={`/repo/${encodedName}`}
-            className="flex-1 min-w-0 flex items-start gap-3 no-underline group"
+            className="flex-1 min-w-0 flex items-start gap-3.5 hover:no-underline group"
           >
-            <div 
-              className="p-2 rounded-md mt-0.5"
-              style={{ backgroundColor: 'var(--color-canvas-subtle)' }}
+            <span
+              className="w-9 h-9 rounded-[4px] border border-[#141414] flex items-center justify-center shrink-0 text-[#141414] mt-0.5"
+              style={{ backgroundColor: focusInfo.color }}
             >
-              <GitBranch 
-                size={18} 
-                style={{ color: 'var(--color-fg-muted)' }} 
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h3 
-                  className="font-semibold text-base group-hover:underline"
-                  style={{ color: 'var(--color-accent-fg)' }}
+              <GitBranch size={17} />
+            </span>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h3
+                  className="font-mono font-bold text-sm sm:text-base group-hover:underline truncate"
+                  style={{ color: 'var(--text-primary)' }}
                 >
                   {repo.name}
                 </h3>
-                {/* Active / Paused badge */}
+
+                {/* Active / Paused Toggle Pill */}
                 <button
                   type="button"
                   onClick={handleToggleActive}
                   disabled={isUpdating}
-                  className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] font-mono text-[10px] font-bold uppercase border cursor-pointer transition-opacity hover:opacity-85"
                   style={
                     isActive
                       ? {
-                          backgroundColor: 'var(--color-success-subtle)',
-                          borderColor: 'var(--color-success-fg)',
-                          color: 'var(--color-success-fg)',
+                          backgroundColor: 'var(--accent-mint)',
+                          borderColor: '#141414',
+                          color: '#141414',
                         }
                       : {
-                          backgroundColor: 'var(--color-canvas-subtle)',
-                          borderColor: 'var(--color-border-default)',
-                          color: 'var(--color-fg-muted)',
+                          backgroundColor: 'var(--bg-inset)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--text-muted)',
                         }
                   }
                   title="Click to toggle active status"
                 >
                   {isActive ? (
                     <>
-                      <CheckCircle size={11} />
-                      Active
+                      <CheckCircle size={10} />
+                      ACTIVE
                     </>
                   ) : (
                     <>
-                      <XCircle size={11} />
-                      Paused
+                      <XCircle size={10} />
+                      PAUSED
                     </>
                   )}
                 </button>
               </div>
 
-              <div className="flex items-center gap-3 mt-1.5 flex-wrap text-xs" style={{ color: 'var(--color-fg-muted)' }}>
-                <span>{repo.prsReviewed ?? 0} {repo.prsReviewed === 1 ? 'review' : 'reviews'}</span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
+              <div
+                className="flex items-center gap-3 mt-1.5 flex-wrap font-mono text-[11px]"
+                style={{ color: 'var(--text-secondary)' }}
+              >
+                <span>
+                  {repo.prsReviewed ?? 0} {repo.prsReviewed === 1 ? 'review' : 'reviews'}
+                </span>
+                <span>·</span>
+                <span className="inline-flex items-center gap-1">
                   {focusInfo.icon}
                   {focusInfo.label}
                 </span>
-                <span>•</span>
-                <span>Min: <strong className="capitalize">{repo.settings?.minSeverity || 'low'}</strong></span>
+                <span>·</span>
+                <span>
+                  min:{' '}
+                  <strong className="uppercase" style={{ color: 'var(--text-primary)' }}>
+                    {repo.settings?.minSeverity || 'low'}
+                  </strong>
+                </span>
               </div>
             </div>
           </Link>
 
-          {/* Action buttons */}
-          <div className="flex items-center gap-1.5 self-end sm:self-center">
-            {/* Simulate Review */}
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
             <button
               type="button"
               onClick={handleSimulate}
               disabled={isSimulating}
-              className="px-2.5 py-1.5 rounded-github text-xs font-medium border flex items-center gap-1 transition-colors"
-              style={{
-                backgroundColor: 'var(--color-canvas-subtle)',
-                borderColor: 'var(--color-border-default)',
-                color: 'var(--color-fg-default)'
-              }}
+              className="nb-btn-dark px-3 py-1.5 rounded-[3px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title="Trigger a test automated review on this repo"
             >
               {isSimulating ? (
                 <Loader2 size={13} className="animate-spin" />
               ) : (
-                <Play size={13} style={{ color: 'var(--color-accent-fg)' }} />
+                <Play size={13} style={{ color: 'var(--accent-gold)' }} />
               )}
               <span>Test Review</span>
             </button>
 
-            {/* Settings button */}
             <button
               type="button"
               onClick={() => setShowSettings(!showSettings)}
-              className="p-1.5 rounded-github border transition-colors"
-              style={{
-                backgroundColor: showSettings ? 'var(--color-accent-subtle)' : 'var(--color-canvas-subtle)',
-                borderColor: showSettings ? 'var(--color-accent-fg)' : 'var(--color-border-default)',
-                color: showSettings ? 'var(--color-accent-fg)' : 'var(--color-fg-muted)'
-              }}
+              className="p-2 rounded-[3px] border cursor-pointer transition-colors"
+              style={
+                showSettings
+                  ? {
+                      backgroundColor: 'var(--accent-gold)',
+                      borderColor: '#141414',
+                      color: '#141414',
+                    }
+                  : {
+                      backgroundColor: 'var(--bg-inset)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-secondary)',
+                    }
+              }
               title="Configure Review Focus & Rules"
+              aria-label="Repository settings"
             >
-              <Sliders size={15} />
+              <Sliders size={14} />
             </button>
 
-            {/* Delete button */}
             <button
               type="button"
               onClick={handleDelete}
               disabled={isDeleting}
-              className="p-1.5 rounded-github border transition-colors hover:text-red-500"
+              className="p-2 rounded-[3px] border cursor-pointer transition-colors hover:text-[#ff6b6b]"
               style={{
-                backgroundColor: 'var(--color-canvas-subtle)',
-                borderColor: 'var(--color-border-default)',
-                color: 'var(--color-fg-muted)'
+                backgroundColor: 'var(--bg-inset)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-secondary)',
               }}
               title="Disconnect repository"
+              aria-label="Disconnect repository"
             >
-              {isDeleting ? <Loader2 size={15} className="animate-spin" /> : <Trash2 size={15} />}
+              {isDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
             </button>
 
-            {/* View PRs Chevron */}
             <Link
               to={`/repo/${encodedName}`}
-              className="p-1.5 rounded-github transition-colors text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="p-2 rounded-[3px] border transition-colors hover:no-underline"
+              style={{
+                backgroundColor: 'var(--bg-inset)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)',
+              }}
+              title="Open repository reviews"
             >
-              <ChevronRight size={18} />
+              <ArrowRight size={14} />
             </Link>
           </div>
         </div>
 
+        {/* Action Error Notice */}
+        {actionError && (
+          <div
+            className="mt-3 p-2.5 rounded-[3px] border font-mono text-xs flex items-center justify-between gap-2"
+            style={{
+              backgroundColor: 'var(--danger-bg)',
+              borderColor: 'var(--danger-border)',
+              color: 'var(--danger-fg)',
+            }}
+          >
+            <span>{actionError}</span>
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="underline cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Collapsible Settings Drawer */}
         {showSettings && (
-          <div 
+          <div
             className="mt-4 pt-4 border-t"
-            style={{ borderColor: 'var(--color-border-muted)' }}
+            style={{ borderColor: 'var(--border-default)' }}
           >
             <form onSubmit={handleSaveSettings} className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-fg-default)' }}>
-                  Repository Configuration
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-wider">
+                  Repository Rules
                 </span>
-                <span className="text-xs" style={{ color: 'var(--color-fg-subtle)' }}>
-                  Tailors Gemini's AI prompts
+                <span className="font-mono text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  Tailors Gemini&apos;s inspection prompt
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {/* Review Focus */}
                 <div>
-                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-fg-muted)' }}>
+                  <label
+                    className="block font-mono text-[11px] font-semibold uppercase mb-1"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
                     Review Focus Area
                   </label>
                   <select
                     value={focus}
                     onChange={(e) => setFocus(e.target.value)}
-                    className="w-full text-xs px-2.5 py-1.5 rounded-github border outline-none cursor-pointer"
+                    className="w-full text-xs font-mono px-3 py-2 rounded-[3px] border outline-none cursor-pointer"
                     style={{
-                      backgroundColor: 'var(--color-canvas-subtle)',
-                      borderColor: 'var(--color-border-default)',
-                      color: 'var(--color-fg-default)'
+                      backgroundColor: 'var(--bg-inset)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
                     }}
                   >
-                    <option value="full">Full Review (Bugs, Security, Performance, Style)</option>
-                    <option value="security">Security Only (Vulnerabilities, Injections, Auth)</option>
+                    <option value="full">Full Review (Bugs, Security, Perf, Style)</option>
+                    <option value="security">Security Only (Injections, Auth, Leaks)</option>
                     <option value="performance">Performance Only (Complexity, Memory, I/O)</option>
-                    <option value="style">Style Only (Readability, Naming, Linting)</option>
+                    <option value="style">Style Only (Readability, Naming, Lint)</option>
                   </select>
                 </div>
 
-                {/* Min Severity */}
                 <div>
-                  <label className="block text-xs font-medium mb-1" style={{ color: 'var(--color-fg-muted)' }}>
+                  <label
+                    className="block font-mono text-[11px] font-semibold uppercase mb-1"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
                     Minimum Severity Threshold
                   </label>
                   <select
                     value={minSeverity}
                     onChange={(e) => setMinSeverity(e.target.value)}
-                    className="w-full text-xs px-2.5 py-1.5 rounded-github border outline-none cursor-pointer"
+                    className="w-full text-xs font-mono px-3 py-2 rounded-[3px] border outline-none cursor-pointer"
                     style={{
-                      backgroundColor: 'var(--color-canvas-subtle)',
-                      borderColor: 'var(--color-border-default)',
-                      color: 'var(--color-fg-default)'
+                      backgroundColor: 'var(--bg-inset)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
                     }}
                   >
                     <option value="low">Low + Above (Report all issues)</option>
-                    <option value="medium">Medium + Above (Warnings & Critical)</option>
+                    <option value="medium">Medium + Above (Warnings &amp; Critical)</option>
                     <option value="high">High Only (Critical Blockers Only)</option>
                   </select>
                 </div>
@@ -323,23 +367,14 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
                 <button
                   type="button"
                   onClick={() => setShowSettings(false)}
-                  className="px-3 py-1 rounded-github text-xs border font-medium"
-                  style={{
-                    backgroundColor: 'transparent',
-                    borderColor: 'var(--color-border-default)',
-                    color: 'var(--color-fg-muted)'
-                  }}
+                  className="nb-btn-dark px-3 py-1.5 rounded-[3px] text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isUpdating}
-                  className="px-3 py-1 rounded-github text-xs font-medium text-white border"
-                  style={{
-                    backgroundColor: 'rgb(31, 111, 235)',
-                    borderColor: 'rgba(31, 35, 40, 0.15)'
-                  }}
+                  className="nb-btn-gold px-3.5 py-1.5 rounded-[3px] text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   {isUpdating ? 'Saving…' : 'Save Rules'}
                 </button>
@@ -351,4 +386,3 @@ export default function RepoCard({ repo, onRepoUpdated, onRepoDeleted, onReviewS
     </div>
   );
 }
-
