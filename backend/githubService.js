@@ -12,7 +12,7 @@ function generateAppJwt() {
       'GitHub App credentials (GITHUB_APP_ID or GITHUB_PRIVATE_KEY) are not configured.'
     );
   }
-  const privateKey = rawKey.replace(/\\n/g, '\n');
+  const privateKey = rawKey.replace(/^["']|["']$/g, '').replace(/\\n/g, '\n');
 
   const payload = {
     iat: Math.floor(Date.now() / 1000) - 60,
